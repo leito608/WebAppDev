@@ -523,6 +523,101 @@ async function handleVisitors(request, env, cors) {
 	return json({ count }, 200, cors);
 }
 
+const HORO_DAYS = {
+	monday: "วันจันทร์",
+	tuesday: "วันอังคาร",
+	wednesday: "วันพุธ",
+	thursday: "วันพฤหัสบดี",
+	friday: "วันศุกร์",
+	saturday: "วันเสาร์",
+	sunday: "วันอาทิตย์",
+};
+const HORO_FIELDS = ["overall", "love", "work", "lucky_color", "lucky_number"];
+
+function bangkokDate() {
+	return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+async function generateHoroscope(env, date) {
+	const models = [1, 2, 3, 4, 5, 6, 7].map((n) => env[`GROQ_LLM_MODEL${n}`]).filter(Boolean);
+	if (!env.GROQ_API_KEY || models.length === 0) throw new Error("Groq is not configured.");
+
+	const system =
+		"คุณเป็นหมอดูภาษาไทยที่เขียนดวงรายวันอย่างอบอุ่น สร้างสรรค์ และเป็นกลาง เพื่อความบันเทิงและการสะท้อนความคิดเท่านั้น หลีกเลี่ยงคำทำนายเรื่องสุขภาพ การเงิน หรือกฎหมายแบบฟันธง ตอบเป็น JSON เท่านั้น";
+	const user =
+		`เขียนดวงประจำวันที่ ${date} สำหรับคนเกิดวันจันทร์ถึงวันอาทิตย์ ` +
+		`ตอบเป็น JSON object ที่มี key "days" เป็น object ซึ่งมี key เป็น ${Object.keys(HORO_DAYS).join(", ")} ` +
+		'แต่ละ key มีค่าเป็น object ที่มีฟิลด์ "overall" (ภาพรวม 2-3 ประโยค), "love" (ความรัก 1-2 ประโยค), "work" (การงานและการเงิน 1-2 ประโยค), "lucky_color" (สีมงคล), "lucky_number" (เลขมงคล 1-2 หลัก เป็นสตริง) ทุกฟิลด์เป็นภาษาไทย แต่ละวันต้องไม่ซ้ำกัน';
+
+	for (const model of models) {
+		for (let attempt = 1; attempt <= 2; attempt++) {
+			try {
+				const response = await fetch(GROQ_ENDPOINT, {
+					method: "POST",
+					headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+					body: JSON.stringify({
+						model,
+						temperature: 0.8,
+						max_tokens: 4000,
+						response_format: { type: "json_object" },
+						messages: [
+							{ role: "system", content: system },
+							{ role: "user", content: user },
+						],
+					}),
+					signal: AbortSignal.timeout(45000),
+				});
+				if (!response.ok) continue;
+				const body = await response.json();
+				const content = String(body?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+				const days = JSON.parse(content)?.days;
+				const clean = {};
+				for (const key of Object.keys(HORO_DAYS)) {
+					if (!days?.[key]?.overall) throw new Error("incomplete");
+					clean[key] = {};
+					for (const field of HORO_FIELDS) clean[key][field] = cleanText(days[key][field] ?? "");
+				}
+				return { date, days: clean, model, generated_at: new Date().toISOString() };
+			} catch (error) {
+				console.error(`Horoscope generation failed (${model}, attempt ${attempt})`, error && error.message);
+			}
+		}
+	}
+	throw new Error("All Groq attempts failed.");
+}
+
+// Generates once per Bangkok day and caches in KV so repeated requests never re-query Groq.
+async function getHoroscope(env, date) {
+	const key = `horoscope:${date}`;
+	if (env.KV) {
+		const cached = await env.KV.get(key, "json");
+		if (cached) return cached;
+	}
+	const data = await generateHoroscope(env, date);
+	if (env.KV) await env.KV.put(key, JSON.stringify(data), { expirationTtl: 3 * 86400 });
+	return data;
+}
+
+// Signs the content so WordPress can trust a payload relayed through a visitor's browser.
+async function signHoroscope(env, data) {
+	if (!env.HOROSCOPE_SECRET) return data;
+	const parts = [data.date, data.model || ""];
+	for (const key of Object.keys(HORO_DAYS)) for (const field of HORO_FIELDS) parts.push(data.days[key][field]);
+	const encoder = new TextEncoder();
+	const key = await crypto.subtle.importKey("raw", encoder.encode(env.HOROSCOPE_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+	const mac = await crypto.subtle.sign("HMAC", key, encoder.encode(parts.join("\u001f")));
+	const signature = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+	return { ...data, signature };
+}
+
+async function handleHoroscope(env, cors) {
+	try {
+		return json(await signHoroscope(env, await getHoroscope(env, bangkokDate())), 200, cors);
+	} catch (error) {
+		return apiError("gypsy_tarot_horoscope_unavailable", "Daily horoscope is temporarily unavailable.", 502, cors, error.message);
+	}
+}
+
 export default {
 	async fetch(request, env) {
 		const cors = corsHeaders(request, env);
@@ -537,7 +632,8 @@ export default {
 		if (path === "/visitors" && (request.method === "GET" || request.method === "POST")) {
 			return handleVisitors(request, env, cors);
 		}
-		if (path === "/reading" || path === "/dream" || path === "/palm" || path === "/visitors") {
+		if (path === "/horoscope" && request.method === "GET") return handleHoroscope(env, cors);
+		if (path === "/reading" || path === "/dream" || path === "/palm" || path === "/visitors" || path === "/horoscope") {
 			return apiError("method_not_allowed", "Method not allowed.", 405, cors);
 		}
 		return apiError("not_found", "Not found.", 404, cors);

@@ -21,6 +21,7 @@
 		<a class="nav-link" href="<?php echo esc_url( home_url( '/dream-teller/' ) ); ?>" data-i18n="navDream"><?php echo esc_html( gypsy_tarot_lib_t( 'nav_dream', $lib_en ? 'en' : 'th' ) ); ?></a>
 		<a class="nav-link" href="<?php echo esc_url( home_url( '/palm-teller/' ) ); ?>" data-i18n="navPalm"><?php echo esc_html( gypsy_tarot_lib_t( 'nav_palm', $lib_en ? 'en' : 'th' ) ); ?></a>
 		<a class="nav-link" href="<?php echo esc_url( home_url( '/lekded/' ) ); ?>" data-i18n="navLekded"><?php echo esc_html( gypsy_tarot_lib_t( 'nav_lekded', $lib_en ? 'en' : 'th' ) ); ?></a>
+		<a class="nav-link" href="<?php echo esc_url( home_url( '/daily-horoscope/' ) ); ?>" data-i18n="navHoro"><?php echo esc_html( $lib_en ? 'Daily horoscope' : 'ดวงวันนี้' ); ?></a>
 		<?php if ( gypsy_tarot_is_library_page() ) : ?>
 		<a class="language-switch" id="language-toggle" href="<?php echo esc_url( gypsy_tarot_lib_alt_url() ); ?>" aria-label="<?php echo esc_attr( gypsy_tarot_lib_t( 'switch_aria' ) ); ?>"><?php echo esc_html( gypsy_tarot_lib_t( 'switch_label' ) ); ?></a>
 		<?php else : ?>

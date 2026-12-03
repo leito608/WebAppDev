@@ -6,6 +6,7 @@
  */
 
 require_once get_theme_file_path( '/inc/library.php' );
+require_once get_theme_file_path( '/inc/daily-horoscope.php' );
 
 function gypsy_tarot_setup() {
 	add_theme_support( 'title-tag' );
@@ -82,13 +83,14 @@ function gypsy_tarot_dream_teller_query_var( $query_vars ) {
 add_filter( 'query_vars', 'gypsy_tarot_dream_teller_query_var' );
 
 function gypsy_tarot_refresh_dream_teller_route() {
-	$route_version = '7';
+	$route_version = '8';
 	$rules         = get_option( 'rewrite_rules' );
 	// Also flush when the stored rules lack our route (e.g. a database copied from another site).
 	$missing_rule  = is_array( $rules ) && (
 		! isset( $rules['^dream-teller/?$'] )
 		|| ! isset( $rules['^palm-teller/?$'] )
 		|| ! isset( $rules['^lekded/?$'] )
+		|| ! isset( $rules['^daily-horoscope/?$'] )
 		|| ! isset( $rules['^(privacy-policy|about-us|contact-us)/?$'] )
 		|| ! isset( $rules['^tarot-cards/?$'] )
 		|| ! isset( $rules['^(terms-of-service|disclaimer)/?$'] )
@@ -1252,7 +1254,7 @@ function gypsy_tarot_enqueue_assets() {
 				'ajaxUrl' => wp_make_link_relative( admin_url( 'admin-ajax.php' ) ),
 			)
 		);
-	} elseif ( is_front_page() && ! gypsy_tarot_is_info_page() && ! gypsy_tarot_is_lekded_page() && ! gypsy_tarot_is_library_page() ) {
+	} elseif ( is_front_page() && ! gypsy_tarot_is_info_page() && ! gypsy_tarot_is_lekded_page() && ! gypsy_tarot_is_horoscope_page() && ! gypsy_tarot_is_library_page() ) {
 		wp_enqueue_script(
 			'gypsy-tarot-app',
 			get_theme_file_uri( '/assets/js/tarot.js' ),

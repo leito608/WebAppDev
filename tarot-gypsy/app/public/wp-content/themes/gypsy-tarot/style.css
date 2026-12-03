@@ -2,7 +2,7 @@
 Theme Name: ดูแม่นๆ (Doomanman.com)
 Author: ดูแม่นๆ (Doomanman.com)
 Description: A bilingual, mobile-friendly tarot reading experience for WordPress.
-Version: 1.5.24
+Version: 1.6.0
 Requires at least: 6.0
 Requires PHP: 7.2
 Text Domain: gypsy-tarot
@@ -1836,6 +1836,30 @@ a:focus-visible {
 	text-align: center;
 }
 
+.horo-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 1rem;
+}
+
+.horo-card {
+	padding: 1rem 1.25rem;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.05);
+}
+
+.horo-card h2 {
+	margin-top: 0;
+}
+
+.horo-lucky {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	font-weight: 600;
+}
+
 .lekded-table-wrap {
 	border: 1px solid var(--line);
 	border-radius: 6px;
@@ -1970,6 +1994,7 @@ a:focus-visible {
 	.nav-link[data-i18n="navDream"],
 	.nav-link[data-i18n="navPalm"],
 	.nav-link[data-i18n="navLekded"],
+	.nav-link[data-i18n="navHoro"],
 	.nav-link-lib {
 		display: inline;
 		white-space: nowrap;
