@@ -37,6 +37,17 @@ The `/dream-teller/` page lets visitors describe a dream and sends it to the Clo
 
 The `/palm-teller/` page lets visitors optionally ask a question and upload a palm photo (JPEG, PNG, or WebP). The browser resizes the image client-side, then sends it to the Cloudflare Worker `/palm` route (Groq vision). The reading covers past, present, and future with age ranges and focuses on the visitor’s question. If `GYPSY_TAROT_API_BASE` is not set, the theme falls back to the WordPress REST route `/gypsy-tarot/v1/palm`, which also uses Groq vision. Configure `GROQ_API_KEY` and a vision-capable `GROQ_PALM_MODEL` (defaults to `qwen/qwen3.8-27b`). Readings are reflective and for entertainment only; they are not medical advice.
 
+## Daily horoscope secret
+
+The `/daily-horoscope/` page saves daily results under `wp-content/uploads/daily-horoscope/`. When the server cannot reach the worker, the browser can relay the worker's result to WordPress. Protect this relay by generating a strong secret (for example, `openssl rand -hex 32`), setting it as the worker secret with `npx wrangler secret put HOROSCOPE_SECRET` from `be/`, and adding the same value to `wp-config.php` before the “That's all, stop editing” line:
+
+```php
+define( 'GYPSY_TAROT_API_BASE', 'https://your-worker.example' );
+define( 'GYPSY_HORO_SECRET', 'your-same-random-secret' );
+```
+
+Deploy the worker's signing code and include the site's origin in `ALLOWED_ORIGINS`. Locally, set the same `HOROSCOPE_SECRET` in `be/.dev.vars` and `GYPSY_HORO_SECRET` in the local `wp-config.php`. Keep these values private and out of version control and theme archives. Without the WordPress secret, anyone can submit a forged result for a missing daily file; a missing or mismatched worker secret causes signature verification to fail. Rotate both values together.
+
 ## Lucky numbers
 
 The `/lekded/` page reads draw history from `lekded.txt` in the theme directory. Keep the newest draw at the top, adding each new 10-number section before the historical sections:

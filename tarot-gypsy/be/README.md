@@ -28,5 +28,24 @@ Set `ALLOWED_ORIGINS` in `wrangler.toml` to your site origin.
 Then point the theme's `restUrl` / `visitorsUrl` (in `functions.php`) at the worker URL
 (e.g. `https://tarot-gypsy-api.<account>.workers.dev/reading`).
 
+## Daily horoscope signing secret
+
+The browser can relay a horoscope from the worker to WordPress when the WordPress server cannot reach the worker. Configure the same private secret on both sides so WordPress can verify the worker's HMAC signature before saving that relayed result:
+
+1. Generate a strong random secret, for example with `openssl rand -hex 32`. Keep it private.
+2. From `be/`, run `npx wrangler secret put HOROSCOPE_SECRET` and paste the secret at the prompt without quotes.
+3. In the production site's `wp-config.php`, before the “That's all, stop editing” line, configure the same value and the worker base URL:
+
+   ```php
+   define( 'GYPSY_TAROT_API_BASE', 'https://your-worker.example' );
+   define( 'GYPSY_HORO_SECRET', 'your-same-random-secret' );
+   ```
+
+4. Deploy the worker with `npm run deploy` if the signing code is not already deployed. Set `ALLOWED_ORIGINS` to include the WordPress site origin.
+
+For local development, set `HOROSCOPE_SECRET` to the same value in `be/.dev.vars`, and set `GYPSY_HORO_SECRET` in the local `wp-config.php`. Do not commit either secret or include it in a theme archive.
+
+Signing is optional in the current implementation, but **without `GYPSY_HORO_SECRET`, WordPress accepts unsigned browser submissions**, allowing anyone to submit a forged result for a missing daily file. If WordPress has a secret but the worker's secret is missing or different, browser submissions fail signature verification. Rotate both values together.
+
 Note: the KV visitor counter is not atomic; use a Durable Object if exact counts matter.
 The Groq key currently in `wp-config.php` was exposed in plain text — rotate it.
