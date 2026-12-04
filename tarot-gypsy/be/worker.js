@@ -618,6 +618,101 @@ async function handleHoroscope(env, cors) {
 	}
 }
 
+const WEATHER_LOCATIONS = {
+	bangkok: { name: "Bangkok", latitude: 13.7563, longitude: 100.5018 },
+	central: { name: "Nakhon Sawan (Central)", latitude: 15.7047, longitude: 100.1372 },
+	northern: { name: "Chiang Mai (Northern)", latitude: 18.7883, longitude: 98.9853 },
+	northeastern: { name: "Khon Kaen (Northeastern)", latitude: 16.4322, longitude: 102.8236 },
+	eastern: { name: "Chanthaburi (Eastern)", latitude: 12.6113, longitude: 102.1039 },
+	southern: { name: "Surat Thani (Southern)", latitude: 9.1382, longitude: 99.3217 },
+	songkhla: { name: "Songkhla", latitude: 7.1897, longitude: 100.5951 },
+	ubon: { name: "Ubon Ratchathani", latitude: 15.2448, longitude: 104.8473 },
+	nakhonphanom: { name: "Nakhon Phanom", latitude: 17.4108, longitude: 104.7784 },
+	chumphon: { name: "Chumphon", latitude: 10.4930, longitude: 99.1800 },
+	tak: { name: "Tak", latitude: 16.8839, longitude: 99.1258 },
+	phitsanulok: { name: "Phitsanulok", latitude: 16.8211, longitude: 100.2659 },
+	phuket: { name: "Phuket", latitude: 7.8804, longitude: 98.3923 },
+	chonburi: { name: "Chonburi", latitude: 13.3611, longitude: 100.9847 },
+};
+
+async function handleWeather(request, env, cors) {
+	const url = new URL(request.url);
+	const location = url.searchParams.get("location");
+	const language = url.searchParams.get("language");
+	if (!Object.hasOwn(WEATHER_LOCATIONS, location) || !["th", "en"].includes(language)) {
+		return apiError("weather_invalid_request", "Choose a valid location and language.", 400, cors);
+	}
+	const key = `weather:v2:${location}:${language}`;
+	if (env.KV) {
+		const cached = await env.KV.get(key, "json");
+		if (cached && Date.now() - Date.parse(cached.fetched_at) < 3600000 && cached.daily?.time?.[0] === bangkokDate()) {
+			return json(cached, 200, cors);
+		}
+	}
+	if (!(await checkRateLimit(request, env))) {
+		return apiError("weather_rate_limited", "Please wait before requesting another forecast.", 429, cors);
+	}
+	const place = WEATHER_LOCATIONS[location];
+	const forecastUrl = new URL("https://api.open-meteo.com/v1/forecast");
+	forecastUrl.search = new URLSearchParams({
+		latitude: place.latitude,
+		longitude: place.longitude,
+		daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum",
+		timezone: "Asia/Bangkok",
+		forecast_days: "8",
+	}).toString();
+	let daily;
+	try {
+		const response = await fetch(forecastUrl, { signal: AbortSignal.timeout(15000) });
+		if (!response.ok) throw new Error(`Open-Meteo HTTP ${response.status}`);
+		const data = await response.json();
+		daily = data.daily;
+		const fields = ["time", "weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_probability_max", "precipitation_sum"];
+		const today = bangkokDate();
+		if (!daily || fields.some((field) => !Array.isArray(daily[field]) || daily[field].length !== 8) ||
+			daily.time.some((date, index) => date !== new Date(Date.parse(`${today}T00:00:00Z`) + index * 86400000).toISOString().slice(0, 10)) ||
+			fields.slice(1).some((field) => daily[field].some((value) => typeof value !== "number" || !Number.isFinite(value)))) {
+			throw new Error("Open-Meteo returned incomplete forecast data");
+		}
+	} catch (error) {
+		console.error("Weather forecast failed:", error.message);
+		return apiError("weather_unavailable", "Weather forecast is temporarily unavailable.", 502, cors);
+	}
+
+	let summary = "";
+	const models = [1, 2, 3, 4, 5, 6, 7].map((n) => env[`GROQ_LLM_MODEL${n}`]).filter(Boolean);
+	if (env.GROQ_API_KEY) {
+		for (const model of models) {
+			try {
+				const response = await fetch(GROQ_ENDPOINT, {
+					method: "POST",
+					headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+					body: JSON.stringify({
+						model, temperature: 0.2, max_tokens: 800,
+						messages: [
+							{ role: "system", content: `Summarize the supplied weather forecast in ${language === "th" ? "Thai" : "English"} in 2-3 short sentences. Use only the supplied data; do not invent warnings, conditions or details. The location is a representative city, not the entire region.` },
+							{ role: "user", content: JSON.stringify({ location: place.name, daily }) },
+						],
+					}),
+					signal: AbortSignal.timeout(15000),
+				});
+				if (!response.ok) throw new Error(`Groq HTTP ${response.status}`);
+				const body = await response.json();
+				if (body?.choices?.[0]?.finish_reason === "length") throw new Error("Truncated Groq summary");
+				const content = body?.choices?.[0]?.message?.content;
+				if (typeof content !== "string" || !cleanText(content)) throw new Error("Empty Groq summary");
+				summary = cleanText(content.replace(/<think>[\s\S]*?<\/think>/g, ""));
+				if (summary) break;
+			} catch (error) {
+				console.error(`Weather summary failed (${model}):`, error.message);
+			}
+		}
+	}
+	const result = { location, daily, summary, fetched_at: new Date().toISOString() };
+	if (summary && env.KV) await env.KV.put(key, JSON.stringify(result), { expirationTtl: 3600 });
+	return json(result, 200, cors);
+}
+
 export default {
 	async fetch(request, env) {
 		const cors = corsHeaders(request, env);
@@ -633,7 +728,8 @@ export default {
 			return handleVisitors(request, env, cors);
 		}
 		if (path === "/horoscope" && request.method === "GET") return handleHoroscope(env, cors);
-		if (path === "/reading" || path === "/dream" || path === "/palm" || path === "/visitors" || path === "/horoscope") {
+		if (path === "/weather" && request.method === "GET") return handleWeather(request, env, cors);
+		if (path === "/reading" || path === "/dream" || path === "/palm" || path === "/visitors" || path === "/horoscope" || path === "/weather") {
 			return apiError("method_not_allowed", "Method not allowed.", 405, cors);
 		}
 		return apiError("not_found", "Not found.", 404, cors);

@@ -37,6 +37,12 @@ The `/dream-teller/` page lets visitors describe a dream and sends it to the Clo
 
 The `/palm-teller/` page lets visitors optionally ask a question and upload a palm photo (JPEG, PNG, or WebP). The browser resizes the image client-side, then sends it to the Cloudflare Worker `/palm` route (Groq vision). The reading covers past, present, and future with age ranges and focuses on the visitor’s question. If `GYPSY_TAROT_API_BASE` is not set, the theme falls back to the WordPress REST route `/gypsy-tarot/v1/palm`, which also uses Groq vision. Configure `GROQ_API_KEY` and a vision-capable `GROQ_PALM_MODEL` (defaults to `qwen/qwen3.8-27b`). Readings are reflective and for entertainment only; they are not medical advice.
 
+## Weather forecast
+
+The `/weather-forecast/` page uses clickable Thailand map markers and a location list to show today and the next seven days. The forecast comes from Open-Meteo and Groq summarizes those supplied values; it is not an official weather warning. The selected points are Bangkok, Nakhon Sawan, Chiang Mai, Khon Kaen, Chanthaburi, Surat Thani, Songkhla, Ubon Ratchathani, Nakhon Phanom, Chumphon, Tak, Phitsanulok, Phuket and Chonburi, so conditions elsewhere in a region may differ. The map boundary is public-domain Natural Earth data.
+
+Deploy the worker's `/weather` endpoint, configure its existing `GROQ_API_KEY`, `GROQ_LLM_MODEL1..7` and optional KV binding, set `GYPSY_TAROT_API_BASE` in WordPress, and allow the website origin in `ALLOWED_ORIGINS`. The page requires JavaScript. If Groq fails, the measured forecast still appears with an explicit summary-unavailable message.
+
 ## Daily horoscope secret
 
 The `/daily-horoscope/` page saves daily results under `wp-content/uploads/daily-horoscope/`. When the server cannot reach the worker, the browser can relay the worker's result to WordPress. Protect this relay by generating a strong secret (for example, `openssl rand -hex 32`), setting it as the worker secret with `npx wrangler secret put HOROSCOPE_SECRET` from `be/`, and adding the same value to `wp-config.php` before the “That's all, stop editing” line:

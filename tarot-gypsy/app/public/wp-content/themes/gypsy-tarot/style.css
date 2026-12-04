@@ -94,6 +94,7 @@ a:focus-visible {
 	border-bottom: 1px solid rgb(226 185 101 / 15%);
 	color: var(--white);
 	display: flex;
+	gap: 16px;
 	justify-content: space-between;
 	left: 0;
 	padding: 18px max(6vw, 24px);
@@ -134,7 +135,10 @@ a:focus-visible {
 .header-tools {
 	align-items: center;
 	display: flex;
-	gap: 28px;
+	flex-wrap: wrap;
+	gap: 10px 18px;
+	justify-content: flex-end;
+	min-width: 0;
 }
 
 .nav-link {
@@ -1995,6 +1999,7 @@ a:focus-visible {
 	.nav-link[data-i18n="navPalm"],
 	.nav-link[data-i18n="navLekded"],
 	.nav-link[data-i18n="navHoro"],
+	.nav-link[data-i18n="navWeather"],
 	.nav-link-lib {
 		display: inline;
 		white-space: nowrap;
@@ -2445,3 +2450,19 @@ a:focus-visible {
 		max-width: 180px;
 	}
 }
+/* Thailand weather forecast */
+.weather-layout { display: grid; grid-template-columns: minmax(230px, 360px) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.weather-map { position: relative; width: min(100%, 300px); margin: 0 auto 1rem; aspect-ratio: 9 / 16; }
+.weather-map svg { display: block; width: 100%; height: 100%; }
+.weather-map path { fill: #44385e; stroke: #e2b965; stroke-width: .035; }
+.weather-marker { position: absolute; transform: translate(-50%, -50%); width: 2rem; height: 2rem; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #e2b965; color: #20192d; font-weight: bold; cursor: pointer; }
+.weather-marker[aria-pressed="true"], .weather-locations button[aria-pressed="true"] { background: #fff; color: #20192d; }
+.weather-marker:focus-visible, .weather-locations button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.weather-locations { display: flex; flex-wrap: wrap; gap: .5rem; }
+.weather-locations button { border: 1px solid #e2b965; border-radius: 1rem; padding: .4rem .7rem; color: inherit; background: transparent; cursor: pointer; }
+.weather-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+.weather-day { border: 1px solid #776888; border-radius: .75rem; padding: .9rem; }
+.weather-day h3, .weather-day p { margin: 0 0 .45rem; }
+.weather-icon-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.weather-condition-icon { display: block; width: 3.5rem; height: 3.5rem; margin: .4rem 0 .7rem; }
+@media (max-width: 700px) { .weather-layout { grid-template-columns: 1fr; } }
