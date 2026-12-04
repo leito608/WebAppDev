@@ -18,8 +18,8 @@
 		chonburi: ["ภาคตะวันออก · ชลบุรี", "Eastern · Chonburi"]
 	};
 	const copy = {
-		th: { loading: "กำลังโหลดพยากรณ์อากาศ...", error: "ไม่สามารถโหลดพยากรณ์อากาศได้ โปรดลองอีกครั้ง", config: "ยังไม่ได้ตั้งค่าบริการพยากรณ์อากาศ", summaryError: "สรุปจาก AI ไม่พร้อมใช้งานในขณะนี้", updated: "ข้อมูล ณ", rain: "โอกาสฝน", amount: "ปริมาณฝน", today: "วันนี้", conditions: ["ท้องฟ้าแจ่มใส", "เมฆบางส่วน", "มีเมฆมาก", "หมอก", "ฝนปรอย", "ฝน", "หิมะ", "ฝนซู่", "หิมะตกเป็นช่วง", "พายุฝนฟ้าคะนอง", "สภาพอากาศไม่ระบุ"] },
-		en: { loading: "Loading forecast...", error: "Unable to load the forecast. Please try again.", config: "The weather service is not configured.", summaryError: "The AI summary is currently unavailable.", updated: "Fetched", rain: "Rain chance", amount: "Rainfall", today: "Today", conditions: ["Clear", "Partly cloudy", "Cloudy", "Fog", "Drizzle", "Rain", "Snow", "Rain showers", "Snow showers", "Thunderstorms", "Conditions unavailable"] }
+		th: { loading: "กำลังโหลดพยากรณ์อากาศ...", error: "ไม่สามารถโหลดพยากรณ์อากาศได้ โปรดลองอีกครั้ง", config: "ยังไม่ได้ตั้งค่าบริการพยากรณ์อากาศ", summaryError: "สรุปจาก AI ไม่พร้อมใช้งานในขณะนี้", askLoading: "กำลังส่งคำถามไปยัง Groq...", askError: "ไม่สามารถตอบคำถามได้ โปรดลองอีกครั้ง", askLimited: "ส่งคำถามบ่อยเกินไป โปรดรอสักครู่", askProviderLimited: "Groq กำลังจำกัดการใช้งานชั่วคราว โปรดลองอีกครั้งภายหลัง", askRetryMinutes: (minutes) => `Groq กำลังจำกัดการใช้งานชั่วคราว โปรดลองอีกครั้งในประมาณ ${minutes} นาที`, askEmpty: "กรุณาระบุคำถาม", updated: "ข้อมูล ณ", rain: "โอกาสฝน", amount: "ปริมาณฝน", today: "วันนี้", conditions: ["ท้องฟ้าแจ่มใส", "เมฆบางส่วน", "มีเมฆมาก", "หมอก", "ฝนปรอย", "ฝน", "หิมะ", "ฝนซู่", "หิมะตกเป็นช่วง", "พายุฝนฟ้าคะนอง", "สภาพอากาศไม่ระบุ"] },
+		en: { loading: "Loading forecast...", error: "Unable to load the forecast. Please try again.", config: "The weather service is not configured.", summaryError: "The AI summary is currently unavailable.", askLoading: "Sending your question to Groq...", askError: "Unable to answer your question. Please try again.", askLimited: "Too many requests. Please wait and try again.", askProviderLimited: "Groq is temporarily rate-limited. Please try again later.", askRetryMinutes: (minutes) => `Groq is temporarily rate-limited. Please try again in about ${minutes} minute${minutes === 1 ? "" : "s"}.`, askEmpty: "Please enter a question.", updated: "Fetched", rain: "Rain chance", amount: "Rainfall", today: "Today", conditions: ["Clear", "Partly cloudy", "Cloudy", "Fog", "Drizzle", "Rain", "Snow", "Rain showers", "Snow showers", "Thunderstorms", "Conditions unavailable"] }
 	};
 	const icons = ["clear", "partly-cloudy", "cloudy", "fog", "drizzle", "rain", "snow", "showers", "snow-showers", "storm", "unknown"];
 	const buttons = document.querySelectorAll("[data-location]");
@@ -27,8 +27,13 @@
 	const forecast = document.getElementById("weather-forecast");
 	const results = document.querySelector(".weather-results");
 	const days = document.getElementById("weather-days");
+	const questionForm = document.getElementById("weather-question-form");
+	const questionInput = document.getElementById("weather-question");
+	const questionSubmit = document.getElementById("weather-question-submit");
+	const answer = document.getElementById("weather-answer");
 	let selected = "bangkok";
 	let controller;
+	let questionController;
 
 	function language() {
 		return document.documentElement.lang === "en" ? "en" : "th";
@@ -110,12 +115,87 @@
 			if (!current.signal.aborted) results.setAttribute("aria-busy", "false");
 		}
 	}
+	questionForm.addEventListener("submit", async function (event) {
+		event.preventDefault();
+		const lang = language();
+		const text = copy[lang];
+		const question = questionInput.value.trim();
+		if (!question) {
+			answer.textContent = text.askEmpty;
+			return;
+		}
+		if (!window.gypsyWeatherConfig.workerUrl) {
+			answer.textContent = text.config;
+			return;
+		}
+		if (questionController) questionController.abort();
+		questionController = new AbortController();
+		const current = questionController;
+		answer.textContent = text.askLoading;
+		answer.setAttribute("aria-busy", "true");
+		questionSubmit.disabled = true;
+		try {
+			const url = new URL(window.gypsyWeatherConfig.workerUrl, window.location.href);
+			url.pathname = url.pathname.replace(/\/+$/, "") + "/ask";
+			url.search = "";
+			const response = await fetch(url, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ location: selected, language: lang, question }),
+				signal: current.signal
+			});
+			if (current.signal.aborted) return;
+			if (response.status === 429) {
+				answer.textContent = text.askLimited;
+				try {
+					const error = await response.json();
+					if (current.signal.aborted) return;
+					if (error.code === "weather_groq_rate_limited") {
+						const retryAfter = error.data?.retry_after;
+						answer.textContent = Number.isSafeInteger(retryAfter) && retryAfter > 0 ?
+							text.askRetryMinutes(Math.ceil(retryAfter / 60)) : text.askProviderLimited;
+					}
+				} catch (error) {
+					console.warn("Could not read weather rate-limit details:", error);
+				}
+				return;
+			}
+			if (!response.ok) throw new Error("Weather question failed: " + response.status);
+			const data = await response.json();
+			if (current.signal.aborted) return;
+			if (typeof data.answer !== "string" || !data.answer.trim() ||
+				(data.fetched_at != null && isNaN(Date.parse(data.fetched_at)))) throw new Error("Invalid weather answer");
+			window.gypsyTarotRenderMarkdown(answer, data.answer);
+			if (data.fetched_at) {
+				const date = new Intl.DateTimeFormat(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(data.fetched_at));
+				const updated = document.createElement("p");
+				updated.className = "weather-answer-updated";
+				updated.textContent = text.updated + ": " + date;
+				answer.appendChild(updated);
+			}
+		} catch (error) {
+			if (current.signal.aborted) return;
+			console.error("Weather question error:", error);
+			answer.textContent = text.askError;
+		} finally {
+			if (!current.signal.aborted) {
+				questionSubmit.disabled = false;
+				answer.setAttribute("aria-busy", "false");
+			}
+		}
+	});
 	buttons.forEach(function (button) {
 		button.addEventListener("click", function () {
 			selected = button.dataset.location;
 			load();
 		});
 	});
-	document.getElementById("language-toggle").addEventListener("click", load);
+	document.getElementById("language-toggle").addEventListener("click", function () {
+		if (questionController) questionController.abort();
+		questionSubmit.disabled = false;
+		answer.textContent = "";
+		answer.setAttribute("aria-busy", "false");
+		load();
+	});
 	load();
 }());

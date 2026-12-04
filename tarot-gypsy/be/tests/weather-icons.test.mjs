@@ -16,7 +16,7 @@ async function render(codes) {
 			addEventListener() {},
 		};
 	}
-	const elements = Object.fromEntries(["weather-status", "weather-forecast", "weather-days", "weather-location", "weather-updated", "weather-summary", "language-toggle"].map((id) => [id, element()]));
+	const elements = Object.fromEntries(["weather-status", "weather-forecast", "weather-days", "weather-location", "weather-updated", "weather-summary", "language-toggle", "weather-question-form", "weather-question", "weather-question-submit", "weather-answer"].map((id) => [id, element()]));
 	const result = element();
 	const document = {
 		documentElement: { lang: "en" },

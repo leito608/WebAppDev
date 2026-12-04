@@ -2,7 +2,7 @@
 Theme Name: ดูแม่นๆ (Doomanman.com)
 Author: ดูแม่นๆ (Doomanman.com)
 Description: A bilingual, mobile-friendly tarot reading experience for WordPress.
-Version: 1.7.0
+Version: 1.7.4
 Requires at least: 6.0
 Requires PHP: 7.2
 Text Domain: gypsy-tarot
@@ -2465,4 +2465,18 @@ a:focus-visible {
 .weather-day h3, .weather-day p { margin: 0 0 .45rem; }
 .weather-icon-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .weather-condition-icon { display: block; width: 3.5rem; height: 3.5rem; margin: .4rem 0 .7rem; }
+.weather-ask { margin-top: 2rem; }
+.weather-ask label, .weather-ask textarea { display: block; width: 100%; }
+.weather-ask textarea { margin: .5rem 0 1rem; padding: .8rem; border: 1px solid #776888; border-radius: .75rem; background: #180f25; color: var(--white); font: inherit; resize: vertical; }
+.weather-ask textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.weather-ask button:disabled { opacity: .6; cursor: wait; }
+#weather-answer { margin-top: 1rem; overflow-wrap: anywhere; }
+#weather-answer p { margin: 0 0 14px; }
+#weather-answer h4 { color: var(--gold); font-size: 18px; margin: 22px 0 8px; }
+#weather-answer ul { margin: 0 0 14px; padding-left: 22px; }
+#weather-answer hr { border: 0; border-top: 1px solid rgb(226 185 101 / 30%); margin: 18px 0; }
+#weather-answer table { border-collapse: collapse; display: block; margin: 0 0 14px; max-width: 100%; overflow-x: auto; }
+#weather-answer th, #weather-answer td { border: 1px solid rgb(226 185 101 / 25%); padding: 8px 10px; text-align: left; vertical-align: top; }
+#weather-answer th { color: var(--gold); }
+#weather-answer .weather-answer-updated { font-size: .9em; opacity: .8; }
 @media (max-width: 700px) { .weather-layout { grid-template-columns: 1fr; } }

@@ -43,6 +43,8 @@ The `/weather-forecast/` page uses clickable Thailand map markers and a location
 
 Deploy the worker's `/weather` endpoint, configure its existing `GROQ_API_KEY`, `GROQ_LLM_MODEL1..7` and optional KV binding, set `GYPSY_TAROT_API_BASE` in WordPress, and allow the website origin in `ALLOWED_ORIGINS`. The page requires JavaScript. If Groq fails, the measured forecast still appears with an explicit summary-unavailable message.
 
+Visitors can ask general weather questions or about places and landmarks worldwide through `/weather/ask`. Groq extracts place names, Open-Meteo resolves known places, and a configured Photon service by Komoot may search OpenStreetMap for landmarks Open-Meteo cannot resolve. Open-Meteo supplies fresh current and eight-day hourly/daily point forecasts in local time. A point forecast does not cover a whole province or district. Location-specific questions without a named place use the selected map location; ambiguous or insufficiently specific named places require clarification. Questions can include up to five places. Questions and answers are not cached by the worker; visitors are reminded not to include personal information. Answers cannot reliably supply observations or forecasts outside the supplied period.
+
 ## Daily horoscope secret
 
 The `/daily-horoscope/` page saves daily results under `wp-content/uploads/daily-horoscope/`. When the server cannot reach the worker, the browser can relay the worker's result to WordPress. Protect this relay by generating a strong secret (for example, `openssl rand -hex 32`), setting it as the worker secret with `npx wrangler secret put HOROSCOPE_SECRET` from `be/`, and adding the same value to `wp-config.php` before the “That's all, stop editing” line:

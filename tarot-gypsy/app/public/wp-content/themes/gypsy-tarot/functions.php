@@ -1217,6 +1217,14 @@ function gypsy_tarot_enqueue_assets() {
 		gypsy_tarot_asset_version( '/style.css' )
 	);
 
+	wp_register_script(
+		'gypsy-tarot-markdown',
+		get_theme_file_uri( '/assets/js/markdown.js' ),
+		array(),
+		gypsy_tarot_asset_version( '/assets/js/markdown.js' ),
+		true
+	);
+
 	wp_enqueue_script(
 		'gypsy-tarot-visitor-counter',
 		get_theme_file_uri( '/assets/js/visitor-counter.js' ),
@@ -1279,7 +1287,7 @@ function gypsy_tarot_enqueue_assets() {
 		wp_enqueue_script(
 			'gypsy-tarot-app',
 			get_theme_file_uri( '/assets/js/tarot.js' ),
-			array( 'gypsy-tarot-share-result' ),
+			array( 'gypsy-tarot-share-result', 'gypsy-tarot-markdown' ),
 			gypsy_tarot_asset_version( '/assets/js/tarot.js' ),
 			true
 		);
@@ -1310,7 +1318,7 @@ function gypsy_tarot_enqueue_assets() {
 		wp_enqueue_script(
 			'gypsy-tarot-weather',
 			get_theme_file_uri( '/assets/js/weather-forecast.js' ),
-			array( 'gypsy-tarot-info-pages' ),
+			array( 'gypsy-tarot-info-pages', 'gypsy-tarot-markdown' ),
 			gypsy_tarot_asset_version( '/assets/js/weather-forecast.js' ),
 			true
 		);

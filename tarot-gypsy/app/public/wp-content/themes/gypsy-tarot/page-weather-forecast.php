@@ -111,9 +111,19 @@ get_header();
 					<p id="weather-summary"></p>
 					<div id="weather-days" class="weather-days"></div>
 				</div>
+				<section class="weather-ask" aria-labelledby="weather-ask-title">
+					<h3 id="weather-ask-title" data-i18n="weatherAskTitle">ถามคำถามเกี่ยวกับอากาศ</h3>
+					<p data-i18n="weatherAskHint">ถามเรื่องอากาศได้ทั่วโลก หากไม่ระบุสถานที่จะใช้พื้นที่ที่เลือกบนแผนที่ คำถามส่งไปยัง Groq ชื่อสถานที่ส่งไปยัง Open-Meteo และอาจส่งไปยัง Photon โดย Komoot โปรดอย่าใส่ข้อมูลส่วนตัว</p>
+					<form id="weather-question-form">
+						<label for="weather-question" data-i18n="weatherAskLabel">คำถามของคุณ</label>
+						<textarea id="weather-question" name="question" rows="3" maxlength="600" required></textarea>
+						<button class="primary-button" id="weather-question-submit" type="submit" data-i18n="weatherAskButton">ถามคำถาม</button>
+					</form>
+					<div id="weather-answer" role="status" aria-live="polite" aria-busy="false"></div>
+				</section>
 				<p class="dream-disclaimer" data-i18n="weatherNote">ข้อมูลแสดงสภาพอากาศของเมืองตัวแทน ไม่ใช่ทุกพื้นที่ในภูมิภาค ตรวจสอบประกาศทางการก่อนเดินทาง</p>
 				<p class="dream-disclaimer" data-i18n="weatherSource">ข้อมูลพยากรณ์: Open-Meteo · สรุปโดย Groq AI · เวลาไทย</p>
-				<p><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · <a href="https://www.tmd.go.th/" target="_blank" rel="noopener noreferrer">Thai Meteorological Department</a></p>
+				<p><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://www.tmd.go.th/" target="_blank" rel="noopener noreferrer">Thai Meteorological Department</a></p>
 			</div>
 		</div>
 	</section>

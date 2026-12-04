@@ -10,7 +10,9 @@ DREAM_RATE_LIMIT = "500"
 PALM_RATE_LIMIT = "500"
 GROQ_LLM_MODEL1 = "openai/gpt-oss-120b"
 GROQ_LLM_MODEL2 = "openai/gpt-oss-20b"
+GROQ_LLM_MODEL3 = "qwen/qwen3.8-27b"
 GROQ_PALM_MODEL = "qwen/qwen3.8-27b"
+WEATHER_GEOCODER_URL = "https://photon.komoot.io/api/"
 
 # Create with: npx wrangler kv namespace create KV  (then paste the id)
 [[kv_namespaces]]
