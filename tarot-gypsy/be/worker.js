@@ -547,7 +547,7 @@ async function generateHoroscope(env, date) {
 	const user =
 		`เขียนดวงประจำวันที่ ${date} สำหรับคนเกิดวันจันทร์ถึงวันอาทิตย์ ` +
 		`ตอบเป็น JSON object ที่มี key "days" เป็น object ซึ่งมี key เป็น ${Object.keys(HORO_DAYS).join(", ")} ` +
-		'แต่ละ key มีค่าเป็น object ที่มีฟิลด์ "overall" (ภาพรวม 2-3 ประโยค), "love" (ความรัก 1-2 ประโยค), "work" (การงานและการเงิน 1-2 ประโยค), "lucky_color" (สีมงคล), "lucky_number" (เลขมงคล 1-2 หลัก เป็นสตริง) ทุกฟิลด์เป็นภาษาไทย แต่ละวันต้องไม่ซ้ำกัน';
+		'แต่ละ key มีค่าเป็น object ที่มีฟิลด์ "overall" (ภาพรวม 10 ประโยค), "love" (ความรัก 5 ประโยค), "work" (การงานและการเงิน 5 ประโยค), "lucky_color" (สีมงคล), "lucky_number" (เลขมงคล 1-2 หลัก เป็นสตริง) ทุกฟิลด์เป็นภาษาไทย แต่ละวันต้องไม่ซ้ำกัน';
 
 	for (const model of models) {
 		for (let attempt = 1; attempt <= 2; attempt++) {

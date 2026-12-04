@@ -9,15 +9,12 @@ $horo_data = gypsy_tarot_get_horoscope_data();
 $horo_days = gypsy_tarot_horoscope_days();
 get_header();
 ?>
-<main id="main-content" class="dream-page lekded-page horo-page">
-	<?php if ( ! is_wp_error( $horo_data ) && gypsy_tarot_horoscope_today() !== $horo_data['date'] ) : ?>
-		<p class="lekded-disclaimer" id="horo-updating">กำลังอัปเดตดวงวันนี้…</p>
-	<?php endif; ?>
+<main id="main-content" class="dream-page lekded-page horo-page" data-horoscope-date="<?php echo esc_attr( is_wp_error( $horo_data ) ? '' : $horo_data['date'] ); ?>">
 	<section class="dream-hero" aria-labelledby="info-title">
 		<p class="eyebrow">ดูแม่นๆ (Doomanman.com)</p>
 		<h1 id="info-title" data-i18n="horoTitle">ดวงวันนี้</h1>
 		<?php if ( ! is_wp_error( $horo_data ) ) : ?>
-			<p><?php echo esc_html( gypsy_tarot_horoscope_format_date( $horo_data['date'] ) ); ?></p>
+			<p class="horo-date"><?php echo esc_html( gypsy_tarot_horoscope_format_date( $horo_data['date'] ) ); ?></p>
 		<?php endif; ?>
 	</section>
 

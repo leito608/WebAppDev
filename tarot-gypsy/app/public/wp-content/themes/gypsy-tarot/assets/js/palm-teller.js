@@ -8,7 +8,7 @@
 	const translations = {
 		th: {
 			brandName: "มีเรื่องอะไรในใจ มาเปิดไพ่คุยกัน", visitors: "ผู้เข้าชม",
-			navReading: "อ่านไพ่ทาโรต์", navDream: "ทำนายฝัน", navPalm: "ดูลายมือ", navLekded: "เลขเด็ด",
+			navReading: "อ่านไพ่ทาโรต์", navDream: "ทำนายฝัน", navPalm: "ดูลายมือ", navLekded: "เลขเด็ด", navHoro: "ดวงวันนี้",
 			footerBrand: "ดูแม่นๆ (Doomanman.com)",
 			footerPrivacy: "นโยบายความเป็นส่วนตัว", footerAbout: "เกี่ยวกับเรา", footerContact: "ติดต่อเรา",
 			disclaimer: "ลองอ่านไพ่เพื่อทบทวนตัวเอง คำทำนายไม่อาจแทนคำแนะนำจากผู้เชี่ยวชาญได้",
@@ -37,7 +37,7 @@
 		},
 		en: {
 			brandName: "Something on your mind? Let’s talk it over with the cards.", visitors: "No. of visitors",
-			navReading: "Tarot reading", navDream: "Dream teller", navPalm: "Palm teller", navLekded: "Lucky numbers",
+			navReading: "Tarot reading", navDream: "Dream teller", navPalm: "Palm teller", navLekded: "Lucky numbers", navHoro: "Daily horoscope",
 			footerBrand: "ดูแม่นๆ (Doomanman.com)",
 			footerPrivacy: "Privacy Policy", footerAbout: "About Us", footerContact: "Contact Us",
 			disclaimer: "A reading is a moment for reflection, not a substitute for professional advice.",

@@ -52,7 +52,7 @@ function gypsy_tarot_maybe_generate_today_horoscope() {
 }
 
 /**
- * Reads today's file, or the most recent earlier one if today's is not generated yet.
+ * Reads only today's file.
  */
 function gypsy_tarot_get_horoscope_data() {
 	gypsy_tarot_maybe_generate_today_horoscope();
@@ -60,19 +60,6 @@ function gypsy_tarot_get_horoscope_data() {
 	$path  = gypsy_tarot_horoscope_path( $today );
 
 	if ( ! is_readable( $path ) ) {
-		$files = glob( gypsy_tarot_horoscope_dir() . '/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json' );
-		$path  = '';
-		if ( $files ) {
-			rsort( $files );
-			foreach ( $files as $file ) {
-				if ( basename( $file, '.json' ) <= $today ) {
-					$path = $file;
-					break;
-				}
-			}
-		}
-	}
-	if ( '' === $path || ! is_readable( $path ) ) {
 		return new WP_Error( 'gypsy_tarot_horoscope_unavailable', 'ดวงวันนี้ยังไม่พร้อมใช้งานในขณะนี้' );
 	}
 
@@ -167,7 +154,7 @@ function gypsy_tarot_horoscope_request_groq( $date ) {
 /**
  * Fetches the day's horoscope from the Cloudflare Worker, which queries Groq.
  */
-function gypsy_tarot_horoscope_request_worker() {
+function gypsy_tarot_horoscope_request_worker( $date ) {
 	$response = wp_remote_get( untrailingslashit( GYPSY_TAROT_API_BASE ) . '/horoscope', array( 'timeout' => 90 ) );
 	if ( is_wp_error( $response ) ) {
 		return $response;
@@ -176,7 +163,7 @@ function gypsy_tarot_horoscope_request_worker() {
 		return new WP_Error( 'worker_failed', 'Worker /horoscope returned HTTP ' . wp_remote_retrieve_response_code( $response ) . '.' );
 	}
 	$body = json_decode( wp_remote_retrieve_body( $response ), true );
-	if ( ! is_array( $body ) || empty( $body['days'] ) || ! is_array( $body['days'] ) ) {
+	if ( ! is_array( $body ) || ( $body['date'] ?? '' ) !== $date || empty( $body['days'] ) || ! is_array( $body['days'] ) ) {
 		return new WP_Error( 'worker_invalid', 'Worker returned an invalid horoscope.' );
 	}
 	return array( 'days' => $body['days'], 'model' => isset( $body['model'] ) ? (string) $body['model'] : '' );
@@ -200,7 +187,7 @@ function gypsy_tarot_generate_daily_horoscope( $date = '', $force = false ) {
 		file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" );
 	}
 
-	$result = defined( 'GYPSY_TAROT_API_BASE' ) ? gypsy_tarot_horoscope_request_worker() : gypsy_tarot_horoscope_request_groq( $date );
+	$result = defined( 'GYPSY_TAROT_API_BASE' ) ? gypsy_tarot_horoscope_request_worker( $date ) : gypsy_tarot_horoscope_request_groq( $date );
 	if ( is_wp_error( $result ) ) {
 		error_log( 'Gypsy Tarot horoscope generation failed: ' . $result->get_error_message() );
 		set_transient( 'gypsy_tarot_horoscope_last_error', $result->get_error_code() . ': ' . $result->get_error_message(), HOUR_IN_SECONDS );
@@ -308,6 +295,16 @@ function gypsy_tarot_horoscope_title( $title ) {
 }
 add_filter( 'pre_get_document_title', 'gypsy_tarot_horoscope_title', 20 );
 
+function gypsy_tarot_horoscope_no_cache() {
+	if ( gypsy_tarot_is_horoscope_page() ) {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+	}
+}
+add_action( 'template_redirect', 'gypsy_tarot_horoscope_no_cache', 0 );
+
 function gypsy_tarot_horoscope_assets() {
 	if ( ! gypsy_tarot_is_horoscope_page() ) {
 		return;
@@ -320,22 +317,20 @@ function gypsy_tarot_horoscope_assets() {
 		true
 	);
 
-	if ( ! is_readable( gypsy_tarot_horoscope_path( gypsy_tarot_horoscope_today() ) ) ) {
-		wp_enqueue_script(
-			'gypsy-tarot-daily-horoscope',
-			get_theme_file_uri( '/assets/js/daily-horoscope.js' ),
-			array(),
-			gypsy_tarot_asset_version( '/assets/js/daily-horoscope.js' ),
-			true
-		);
-		wp_localize_script(
-			'gypsy-tarot-daily-horoscope',
-			'gypsyHoroConfig',
-			array(
-				'workerUrl' => defined( 'GYPSY_TAROT_API_BASE' ) ? untrailingslashit( GYPSY_TAROT_API_BASE ) . '/horoscope' : '',
-				'ajaxUrl'   => wp_make_link_relative( admin_url( 'admin-ajax.php' ) ),
-			)
-		);
-	}
+	wp_enqueue_script(
+		'gypsy-tarot-daily-horoscope',
+		get_theme_file_uri( '/assets/js/daily-horoscope.js' ),
+		array(),
+		gypsy_tarot_asset_version( '/assets/js/daily-horoscope.js' ),
+		true
+	);
+	wp_localize_script(
+		'gypsy-tarot-daily-horoscope',
+		'gypsyHoroConfig',
+		array(
+			'workerUrl' => defined( 'GYPSY_TAROT_API_BASE' ) ? untrailingslashit( GYPSY_TAROT_API_BASE ) . '/horoscope' : '',
+			'ajaxUrl'   => wp_make_link_relative( admin_url( 'admin-ajax.php' ) ),
+		)
+	);
 }
 add_action( 'wp_enqueue_scripts', 'gypsy_tarot_horoscope_assets' );

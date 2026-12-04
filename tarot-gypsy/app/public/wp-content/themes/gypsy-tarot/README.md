@@ -41,6 +41,8 @@ The `/palm-teller/` page lets visitors optionally ask a question and upload a pa
 
 The `/daily-horoscope/` page saves daily results under `wp-content/uploads/daily-horoscope/`. When the server cannot reach the worker, the browser can relay the worker's result to WordPress. Protect this relay by generating a strong secret (for example, `openssl rand -hex 32`), setting it as the worker secret with `npx wrangler secret put HOROSCOPE_SECRET` from `be/`, and adding the same value to `wp-config.php` before the “That's all, stop editing” line:
 
+The page uses Bangkok's calendar date: it reads today's file if present, or requests a new result if it is missing. If a cached page displays an older date, the browser hides the old result and reloads with a cache-busting URL. It stops after one refresh if the page remains stale, rather than looping. Exclude `/daily-horoscope/` from any full-page or CDN cache and purge cached copies after deployment; older cached pages may not contain the refresh script, and caches can ignore cache-busting URLs.
+
 ```php
 define( 'GYPSY_TAROT_API_BASE', 'https://your-worker.example' );
 define( 'GYPSY_HORO_SECRET', 'your-same-random-secret' );
