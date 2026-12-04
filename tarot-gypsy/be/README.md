@@ -9,6 +9,7 @@ Replaces the WordPress REST endpoints in `functions.php`:
 | POST | `/palm` | Body `{ image, mimeType, language, question, birthDate }`; `image` is base64 (JPEG/PNG/WebP); `question` optional (max 600 chars); `birthDate` optional (`YYYY-MM-DD`, sent to the model in the user prompt); `hand` optional (`left` or `right`, also sent in the user prompt). Calls Groq vision using `GROQ_PALM_MODEL` (defaults to `qwen/qwen3.8-27b`). Returns `{ reading }` |
 | GET / POST | `/visitors` | Returns `{ count }`; POST increments |
 | GET | `/horoscope` | Returns today's (Bangkok date) horoscope for each birth day `{ date, days, model, generated_at }`. Generated via Groq once per day, cached in KV. If the secret `HOROSCOPE_SECRET` is set, the response includes an HMAC `signature` (WordPress verifies it with `GYPSY_HORO_SECRET` when relaying through the browser) |
+| GET | `/weather?location=bangkok&language=en` | Returns Open-Meteo daily forecasts for today and the next seven days plus a Groq summary. Locations: `bangkok`, `central`, `northern`, `northeastern`, `eastern`, `southern`, `songkhla`, `ubon`, `nakhonphanom`, `chumphon`, `tak`, `phitsanulok`, `phuket`, `chonburi`; languages: `th`, `en`. The regions use representative cities, not region-wide forecasts. Successful summaries are cached in KV for up to one hour. If Groq is unavailable, forecast data is returned with an empty summary. |
 
 Paths also work with the `/gypsy-tarot/v1` prefix.
 

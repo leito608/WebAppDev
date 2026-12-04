@@ -99,7 +99,7 @@
 	const translations = {
 		en: {
 			visitors: "No. of visitors",
-			navReading: "Your reading", navDream: "Dream teller", navPalm: "Palm teller", navLekded: "Lucky numbers", dreamLink: "Dream teller", palmLink: "Palm teller", lekdedLink: "Lucky numbers", navHoro: "Daily horoscope", horoLink: "Daily horoscope", heroEyebrow: "A little guidance, when you need it",
+			navReading: "Your reading", navDream: "Dream teller", navPalm: "Palm teller", navLekded: "Lucky numbers", dreamLink: "Dream teller", palmLink: "Palm teller", lekdedLink: "Lucky numbers", navHoro: "Daily horoscope", navWeather: "Weather forecast", weatherLink: "Weather forecast", horoLink: "Daily horoscope", heroEyebrow: "A little guidance, when you need it",
 			brandName: "Something on your mind? Let’s talk it over with the cards.", heroLineOne: "Something on your mind? Let’s talk it over with the cards.", heroLineTwo: "",
 			heroCopy: "Take a breath. Think about what’s on your mind, and we’ll turn to the cards together.",
 			startReading: "Let’s read the cards", heroNote: "A moment for yourself · No account needed",
@@ -165,7 +165,7 @@
 		},
 		th: {
 			visitors: "จำนวนผู้เข้าชม",
-			navReading: "คำทำนายของคุณ", navDream: "ทำนายฝัน", navPalm: "ดูลายมือ", navLekded: "เลขเด็ด", dreamLink: "ทำนายฝัน", palmLink: "ดูลายมือ", lekdedLink: "เลขเด็ด", navHoro: "ดวงวันนี้", horoLink: "ดวงวันนี้", heroEyebrow: "ถ้ากำลังหาคำแนะนำ ลองเริ่มจากตรงนี้",
+			navReading: "คำทำนายของคุณ", navDream: "ทำนายฝัน", navPalm: "ดูลายมือ", navLekded: "เลขเด็ด", dreamLink: "ทำนายฝัน", palmLink: "ดูลายมือ", lekdedLink: "เลขเด็ด", navHoro: "ดวงวันนี้", navWeather: "พยากรณ์อากาศ", weatherLink: "พยากรณ์อากาศ", horoLink: "ดวงวันนี้", heroEyebrow: "ถ้ากำลังหาคำแนะนำ ลองเริ่มจากตรงนี้",
 			brandName: "มีเรื่องอะไรในใจ มาเปิดไพ่คุยกัน", heroLineOne: "มีเรื่องอะไรในใจ มาเปิดไพ่คุยกัน", heroLineTwo: "",
 			heroCopy: "พักใจสักครู่ ลองนึกถึงเรื่องที่กำลังคิด แล้วมาเปิดไพ่ไปด้วยกัน",
 			startReading: "มาเปิดไพ่กัน", heroNote: "ช่วงเวลาสำหรับคุณ · ไม่ต้องสมัครสมาชิก",

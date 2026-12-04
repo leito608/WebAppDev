@@ -30,6 +30,10 @@ function gypsy_tarot_is_lekded_page() {
 	return (bool) get_query_var( 'gypsy_tarot_lekded_page' );
 }
 
+function gypsy_tarot_is_weather_page() {
+	return (bool) get_query_var( 'gypsy_tarot_weather_page' );
+}
+
 function gypsy_tarot_is_info_page() {
 	return in_array( get_query_var( 'gypsy_tarot_info_page' ), array( 'privacy-policy', 'about-us', 'contact-us' ), true );
 }
@@ -44,6 +48,9 @@ function gypsy_tarot_document_title( $title ) {
 	}
 	if ( gypsy_tarot_is_palm_teller() ) {
 		return 'ดูลายมือฟรี อ่านลายมือจากรูปฝ่ามือ | ดูแม่นๆ';
+	}
+	if ( gypsy_tarot_is_weather_page() ) {
+		return 'พยากรณ์อากาศประเทศไทย | ดูแม่นๆ';
 	}
 	if ( gypsy_tarot_is_lekded_page() ) {
 		$lekded_data = gypsy_tarot_get_lekded_data();
@@ -69,6 +76,7 @@ function gypsy_tarot_register_dream_teller_route() {
 	add_rewrite_rule( '^dream-teller/?$', 'index.php?gypsy_tarot_dream_teller=1', 'top' );
 	add_rewrite_rule( '^palm-teller/?$', 'index.php?gypsy_tarot_palm_teller=1', 'top' );
 	add_rewrite_rule( '^lekded/?$', 'index.php?gypsy_tarot_lekded_page=1', 'top' );
+	add_rewrite_rule( '^weather-forecast/?$', 'index.php?gypsy_tarot_weather_page=1', 'top' );
 	add_rewrite_rule( '^(privacy-policy|about-us|contact-us)/?$', 'index.php?gypsy_tarot_info_page=$matches[1]', 'top' );
 }
 add_action( 'init', 'gypsy_tarot_register_dream_teller_route' );
@@ -77,19 +85,21 @@ function gypsy_tarot_dream_teller_query_var( $query_vars ) {
 	$query_vars[] = 'gypsy_tarot_dream_teller';
 	$query_vars[] = 'gypsy_tarot_palm_teller';
 	$query_vars[] = 'gypsy_tarot_lekded_page';
+	$query_vars[] = 'gypsy_tarot_weather_page';
 	$query_vars[] = 'gypsy_tarot_info_page';
 	return $query_vars;
 }
 add_filter( 'query_vars', 'gypsy_tarot_dream_teller_query_var' );
 
 function gypsy_tarot_refresh_dream_teller_route() {
-	$route_version = '8';
+	$route_version = '9';
 	$rules         = get_option( 'rewrite_rules' );
 	// Also flush when the stored rules lack our route (e.g. a database copied from another site).
 	$missing_rule  = is_array( $rules ) && (
 		! isset( $rules['^dream-teller/?$'] )
 		|| ! isset( $rules['^palm-teller/?$'] )
 		|| ! isset( $rules['^lekded/?$'] )
+		|| ! isset( $rules['^weather-forecast/?$'] )
 		|| ! isset( $rules['^daily-horoscope/?$'] )
 		|| ! isset( $rules['^(privacy-policy|about-us|contact-us)/?$'] )
 		|| ! isset( $rules['^tarot-cards/?$'] )
@@ -178,6 +188,9 @@ function gypsy_tarot_dream_teller_template( $template ) {
 	}
 	if ( gypsy_tarot_is_lekded_page() ) {
 		return get_theme_file_path( '/page-lekded.php' );
+	}
+	if ( gypsy_tarot_is_weather_page() ) {
+		return get_theme_file_path( '/page-weather-forecast.php' );
 	}
 	if ( gypsy_tarot_is_info_page() ) {
 		return get_theme_file_path( '/page-info.php' );
@@ -311,6 +324,14 @@ function gypsy_tarot_seo_head() {
 		<meta name="description" content="<?php echo esc_attr( $descriptions[ $info_page ] ); ?>">
 		<meta name="robots" content="index,follow">
 		<link rel="canonical" href="<?php echo esc_url( home_url( '/' . $info_page . '/' ) ); ?>">
+		<?php
+		return;
+	}
+
+	if ( gypsy_tarot_is_weather_page() ) {
+		?>
+		<meta name="description" content="พยากรณ์อากาศวันนี้และอีก 7 วันสำหรับเมืองตัวแทนในประเทศไทย">
+		<link rel="canonical" href="<?php echo esc_url( home_url( '/weather-forecast/' ) ); ?>">
 		<?php
 		return;
 	}
@@ -1212,7 +1233,7 @@ function gypsy_tarot_enqueue_assets() {
 		)
 	);
 
-	if ( gypsy_tarot_is_dream_teller() || gypsy_tarot_is_palm_teller() || ( is_front_page() && ! gypsy_tarot_is_library_page() ) ) {
+	if ( gypsy_tarot_is_dream_teller() || gypsy_tarot_is_palm_teller() || ( is_front_page() && ! gypsy_tarot_is_weather_page() && ! gypsy_tarot_is_library_page() ) ) {
 		wp_enqueue_script(
 			'gypsy-tarot-share-result',
 			get_theme_file_uri( '/assets/js/share-result.js' ),
@@ -1254,7 +1275,7 @@ function gypsy_tarot_enqueue_assets() {
 				'ajaxUrl' => wp_make_link_relative( admin_url( 'admin-ajax.php' ) ),
 			)
 		);
-	} elseif ( is_front_page() && ! gypsy_tarot_is_info_page() && ! gypsy_tarot_is_lekded_page() && ! gypsy_tarot_is_horoscope_page() && ! gypsy_tarot_is_library_page() ) {
+	} elseif ( is_front_page() && ! gypsy_tarot_is_info_page() && ! gypsy_tarot_is_lekded_page() && ! gypsy_tarot_is_weather_page() && ! gypsy_tarot_is_horoscope_page() && ! gypsy_tarot_is_library_page() ) {
 		wp_enqueue_script(
 			'gypsy-tarot-app',
 			get_theme_file_uri( '/assets/js/tarot.js' ),
@@ -1276,13 +1297,27 @@ function gypsy_tarot_enqueue_assets() {
 		);
 	}
 
-	if ( gypsy_tarot_is_info_page() || gypsy_tarot_is_lekded_page() ) {
+	if ( gypsy_tarot_is_info_page() || gypsy_tarot_is_lekded_page() || gypsy_tarot_is_weather_page() ) {
 		wp_enqueue_script(
 			'gypsy-tarot-info-pages',
 			get_theme_file_uri( '/assets/js/info-pages.js' ),
 			array(),
 			gypsy_tarot_asset_version( '/assets/js/info-pages.js' ),
 			true
+		);
+	}
+	if ( gypsy_tarot_is_weather_page() ) {
+		wp_enqueue_script(
+			'gypsy-tarot-weather',
+			get_theme_file_uri( '/assets/js/weather-forecast.js' ),
+			array( 'gypsy-tarot-info-pages' ),
+			gypsy_tarot_asset_version( '/assets/js/weather-forecast.js' ),
+			true
+		);
+		wp_localize_script(
+			'gypsy-tarot-weather',
+			'gypsyWeatherConfig',
+			array( 'workerUrl' => defined( 'GYPSY_TAROT_API_BASE' ) ? untrailingslashit( GYPSY_TAROT_API_BASE ) . '/weather' : '' )
 		);
 	}
 }
